@@ -22,7 +22,7 @@ xcodebuild -project Swipe.xcodeproj -scheme Swipe -configuration Release \
 
 app="build/derived/Build/Products/Release-iphoneos/Swipe.app"
 test -d "$app"
-xcrun lipo -verify_arch arm64 "$app/Swipe"
+[[ $(xcrun lipo -archs "$app/Swipe") == arm64 ]]
 ditto "$app" build/package/Payload/Swipe.app
 (cd build/package && /usr/bin/zip -qry Swipe.ipa Payload)
 python3 scripts/check-ipa.py build/package/Swipe.ipa
