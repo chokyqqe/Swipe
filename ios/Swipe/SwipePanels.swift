@@ -159,7 +159,6 @@ struct SwipeFirstGuide: View {
             VStack(alignment: .leading, spacing: 14) {
                 Label("БЫСТРАЯ ПОДСКАЗКА", systemImage: "sparkles")
                     .font(SwipeColors.heavy(10, relativeTo: .caption))
-                    .tracking(1.6)
                     .foregroundColor(p.accent)
                 Text("Два свайпа. Вот и всё.")
                     .font(SwipeColors.heavy(30, relativeTo: .largeTitle))

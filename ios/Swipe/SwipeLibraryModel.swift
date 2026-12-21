@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 @preconcurrency import Photos
+import PhotosUI
 import UIKit
 
 private actor SwipePersistenceWriter {
