@@ -1,0 +1,171 @@
+name: Опубликовать проверенные скриншоты Android
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: swipe-publish-verified-screenshots
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'chokyqqe/Swipe' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Получить текущую главную ветку
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          fetch-depth: 1
+
+      - name: Проверить исходный запуск и получить артефакт
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/swipe-publish-50883142627"
+          mkdir -p "$work/downloaded"
+          run=50883142627
+          repo="$GITHUB_REPOSITORY"
+          gh api "repos/$repo/actions/runs/$run" > "$work/run.json"
+          gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" > "$work/artifacts.json"
+          artifact_id=$(python3 - "$work" <<'PY'
+          import json,re,sys
+          from pathlib import Path
+          d=Path(sys.argv[1])
+          run=json.loads((d/"run.json").read_text())
+          assert run["id"]==50883142627 and run["status"]=="completed" and run["conclusion"]=="success", "Unsuccessful or wrong capture run"
+          assert run["event"]=="workflow_dispatch" and run["head_branch"]=="main", "Unexpected capture trigger or branch"
+          assert run["repository"]["full_name"]=="chokyqqe/Swipe" and run["head_repository"]["full_name"]=="chokyqqe/Swipe", "Wrong capture repository"
+          assert run["path"].split("@",1)[0]==".github/workflows/android-screenshots.yml", "Wrong capture workflow"
+          assert re.fullmatch(r"aaa01cd[a-f0-9]{33}",run["head_sha"]), "Unexpected capture commit"
+          items=json.loads((d/"artifacts.json").read_text())["artifacts"]
+          matches=[a for a in items if a["name"]=="Swipe-Android-real-screenshots" and a["expired"] is False]
+          assert len(matches)==1
+          item=matches[0]
+          assert item["digest"]=="sha256:ad66faabce149d65340b8b4814cbe264c109bd9527bafca9bfbf64d65101726d", "GitHub artifact digest does not match"
+          assert type(item["id"]) is int and item["id"]>0
+          print(item["id"])
+          PY
+          )
+          archive="$work/capture.zip"
+          if gh api "repos/$repo/actions/artifacts/$artifact_id/zip" > "$archive" && test -s "$archive"; then
+            echo "ad66faabce149d65340b8b4814cbe264c109bd9527bafca9bfbf64d65101726d  $archive" | sha256sum -c
+          else
+            rm -f "$archive"
+            # GitHub CLI resolves the signed artifact redirect without exposing it.
+            gh run download "$run" -R "$repo" -n Swipe-Android-real-screenshots -D "$work/downloaded"
+          fi
+
+      - name: Проверить четыре PNG и заполнить галерею README
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/swipe-publish-50883142627" <<'PY'
+          import hashlib,json,re,stat,struct,sys,zipfile
+          from pathlib import Path
+          root=Path.cwd()
+          work=Path(sys.argv[1])
+          apk="dcbebfade6879d8a5e4a42db6da188e4740e9d6cb9cdebf23c454101cbaf50c2"
+          digest="ad66faabce149d65340b8b4814cbe264c109bd9527bafca9bfbf64d65101726d"
+          names={"android-01-guide.png":"guide.png","android-02-gallery.png":"gallery.png",
+                 "android-03-queue.png":"queue.png","android-04-preview.png":"preview.png"}
+          wanted={*names,"capture-provenance.json"}
+          archive=work/"capture.zip"
+          if archive.is_file():
+              assert hashlib.sha256(archive.read_bytes()).hexdigest()==digest, "Invalid artifact archive SHA-256"
+              with zipfile.ZipFile(archive) as z:
+                  assert len(z.namelist())==len(wanted) and set(z.namelist())==wanted and z.testzip() is None, "Unexpected artifact entries"
+                  assert all(not stat.S_ISLNK(z.getinfo(k).external_attr>>16) and z.getinfo(k).file_size<=6_000_000 for k in wanted)
+                  files={k:z.read(k) for k in wanted}
+          else:
+              downloaded=work/"downloaded"
+              entries=list(downloaded.iterdir())
+              assert {p.name for p in entries}==wanted and all(p.is_file() and not p.is_symlink() and p.stat().st_size<=6_000_000 for p in entries)
+              files={p.name:p.read_bytes() for p in entries}
+          src=json.loads(files["capture-provenance.json"])
+          run=json.loads((work/"run.json").read_text())
+          assert src["workflow_commit"]==run["head_sha"]
+          assert src["app_version"]=="0.1.5" and src["apk_sha256"]==apk and src["android_api"]=="35"
+          assert src["source"]=="adb exec-out screencap -p (unmodified)"
+          assert src["media"]=="procedurally generated landscapes only; no personal data or physical phone"
+          fingerprint=src["system_image_fingerprint"]
+          assert re.fullmatch(r"[A-Za-z0-9_./:+-]{12,220}",fingerprint) and "x86_64" in fingerprint.lower(), "Unexpected Android image architecture"
+          records=src["screenshots"]
+          assert [r["file"] for r in records]==list(names), "Unexpected PNG filenames or order"
+          clean={"app_version":"0.1.5","apk_sha256":apk,"android_api":35,"android_arch":"x86_64",
+                 "system_image_fingerprint":fingerprint,"workflow_commit":run["head_sha"],
+                 "capture_run":"https://github.com/chokyqqe/Swipe/actions/runs/50883142627",
+                 "artifact_sha256":digest,"capture_method":src["source"],"media":src["media"],"screenshots":[]}
+          seen=set()
+          for r in records:
+              file=r["file"]
+              data=files[file]
+              assert 80_000 < len(data) <= 6_000_000 and data[:8]==b"\x89PNG\r\n\x1a\n" and data[12:16]==b"IHDR"
+              w,h=struct.unpack(">II",data[16:24])
+              png_sha=hashlib.sha256(data).hexdigest()
+              assert (w,h)==(r["width"],r["height"]) and 720<=w<h<=4096 and h>=1360
+              assert png_sha==r["sha256"] and png_sha not in seen
+              seen.add(png_sha)
+              clean["screenshots"].append({"file":names[file],"width":w,"height":h,"sha256":png_sha})
+          title="<!-- SWIPE_GALLERY_START -->"
+          end="<!-- SWIPE_GALLERY_END -->"
+          readme=root/"README.md"
+          assert readme.is_file() and not readme.is_symlink()
+          text=readme.read_text()
+          assert text.count(title)==text.count(end)==1 and text.index(title)<text.index(end), "README gallery markers missing or ambiguous"
+          prefix,tail=text.split(title,1)
+          old,suffix=tail.split(end,1)
+          gallery="""
+          ## Как выглядит Swipe на Android
+
+          <table>
+          <tr>
+          <td align="center"><img src="docs/screenshots/gallery.png" width="245" alt="Галерея Swipe: фото и кнопки решений"><br><strong>Галерея</strong></td>
+          <td align="center"><img src="docs/screenshots/queue.png" width="245" alt="Очередь Swipe перед подтверждением Android"><br><strong>Очередь на удаление</strong></td>
+          </tr>
+          <tr>
+          <td align="center"><img src="docs/screenshots/preview.png" width="245" alt="Полноразмерный предпросмотр фотографии в Swipe"><br><strong>Предпросмотр</strong></td>
+          <td align="center"><img src="docs/screenshots/guide.png" width="245" alt="Первый запуск Swipe: подсказка о двух свайпах"><br><strong>Подсказка при первом запуске</strong></td>
+          </tr>
+          </table>
+
+          Снято в Android-эмуляторе на APK Swipe 0.1.5. На экранах только созданные для теста пейзажи. [Запуск](https://github.com/chokyqqe/Swipe/actions/runs/50883142627) · [Данные проверки](docs/screenshots/provenance.json).
+
+          """
+          assert "Снимки интерфейса Android пока не добавлены." in old or old.strip()==gallery.strip(), "README block was edited; refusing to overwrite"
+          docs=root/"docs"
+          target=docs/"screenshots"
+          assert docs.is_dir() and not docs.is_symlink() and not target.is_symlink()
+          target.mkdir(exist_ok=True)
+          for source,destination in names.items():
+              path=target/destination
+              assert not path.is_symlink()
+              path.write_bytes(files[source])
+          prov=target/"provenance.json"
+          assert not prov.is_symlink()
+          prov.write_text(json.dumps(clean,ensure_ascii=False,indent=2)+"\n")
+          readme.write_text(prefix+title+"\n"+gallery+end+suffix)
+          print("Verified four original Android PNGs; updated only the marked gallery.")
+          PY
+
+      - name: Загрузить только галерею и действительные снимки
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -- README.md docs/screenshots/guide.png docs/screenshots/gallery.png docs/screenshots/queue.png docs/screenshots/preview.png docs/screenshots/provenance.json
+          if git diff --cached --quiet; then
+            echo 'Галерея уже опубликована.'
+            exit 0
+          fi
+          git diff --cached --check
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Добавить реальные скриншоты Swipe для Android'
+          git push origin HEAD:refs/heads/main
