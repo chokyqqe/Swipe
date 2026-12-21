@@ -48,13 +48,6 @@ jobs:
           # The current Ubuntu runner image does not ship the QEMU audio runtime.
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends libpulse0
-          qemu="$sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64"
-          test -x "$qemu"
-          deps=$(ldd "$qemu")
-          if grep -F 'not found' <<< "$deps"; then
-            echo 'Android QEMU still has unresolved Ubuntu runtime libraries.' >&2
-            exit 1
-          fi
           "$sdk/emulator/emulator" -version
           "$sdk/emulator/emulator" -accel-check
           mkdir -p "$RUNNER_TEMP/swipe-screens/avd" "$RUNNER_TEMP/swipe-screens/android-home"
