@@ -1,0 +1,398 @@
+name: Снять реальные скриншоты Android
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: swipe-android-screenshots
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    if: github.repository == 'chokyqqe/Swipe' && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - name: Скачать и проверить точный APK из релиза
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/swipe-screens"
+          curl -fLsS --proto '=https' --proto-redir '=https' --max-time 75 --retry 2 \
+            'https://github.com/chokyqqe/Swipe/releases/download/android-v0.1.5/Swipe.apk' \
+            -o "$RUNNER_TEMP/swipe-screens/Swipe.apk"
+          echo "dcbebfade6879d8a5e4a42db6da188e4740e9d6cb9cdebf23c454101cbaf50c2  $RUNNER_TEMP/swipe-screens/Swipe.apk" | sha256sum -c
+
+      - name: Подготовить официальный Android Emulator и чистый образ
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$sdk" -a -d "$sdk" -a -c /dev/kvm
+          if ! test -r /dev/kvm || ! test -w /dev/kvm; then
+            if command -v setfacl >/dev/null 2>&1; then
+              sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+            else
+              sudo chown "$(id -u):$(id -g)" /dev/kvm
+              sudo chmod u+rw /dev/kvm
+            fi
+          fi
+          manager=$(command -v sdkmanager || true)
+          if [ -z "$manager" ]; then manager="$sdk/cmdline-tools/latest/bin/sdkmanager"; fi
+          test -x "$manager"
+          (set +o pipefail; yes | "$manager" --sdk_root="$sdk" --licenses >/dev/null)
+          image='system-images;android-35;default;x86_64'
+          "$manager" --sdk_root="$sdk" 'platform-tools' 'emulator' "$image"
+          "$sdk/emulator/emulator" -version
+          "$sdk/emulator/emulator" -accel-check
+          mkdir -p "$RUNNER_TEMP/swipe-screens/avd" "$RUNNER_TEMP/swipe-screens/android-home"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/swipe-screens/avd"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/swipe-screens/android-home"
+          avd="$(dirname "$manager")/avdmanager"
+          test -x "$avd"
+          printf 'no\n' | "$avd" create avd --force --name swipe_docs_capture --package "$image" --device pixel_6
+          python3 - "$ANDROID_AVD_HOME/swipe_docs_capture.avd/config.ini" <<'PY_CONFIG'
+          import pathlib,sys
+          p=pathlib.Path(sys.argv[1])
+          config={k.strip():v.strip() for line in p.read_text().splitlines() if "=" in line for k,v in [line.split("=",1)]}
+          config.update({"hw.lcd.width":"1080","hw.lcd.height":"2340","hw.lcd.density":"440","hw.initialOrientation":"portrait",
+                         "hw.keyboard":"yes","hw.ramSize":"2304","hw.cpu.ncore":"2","showDeviceFrame":"no","skin.dynamic":"yes"})
+          p.write_text("".join(f"{k}={v}\n" for k,v in config.items()))
+          PY_CONFIG
+
+      - name: Запустить Swipe и снять четыре экрана
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/swipe-screens"
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          export PATH="$sdk/platform-tools:$sdk/emulator:$PATH"
+          export ANDROID_AVD_HOME="$work/avd" ANDROID_USER_HOME="$work/android-home"
+          export OUTPUT_DIR="$work/screenshots" CAPTURE_WORK_DIR="$work"
+          adb start-server
+          emulator -avd swipe_docs_capture -port 5580 -accel on -no-window -no-audio -no-boot-anim \
+            -no-snapshot -no-metrics -gpu swiftshader -feature -Vulkan > "$work/emulator.log" 2>&1 &
+          emu_pid=$!
+          cleanup() {
+            local result=$?
+            if [ "$result" -ne 0 ]; then tail -60 "$work/emulator.log" || true; fi
+            kill "$emu_pid" 2>/dev/null || true
+            return "$result"
+          }
+          trap cleanup EXIT
+          timeout 180 bash -c '
+            while [ "$(adb -s emulator-5580 shell getprop sys.boot_completed 2>/dev/null | tr -d "\r" || true)" != 1 ]; do
+              sleep 2
+            done
+          '
+          adb -s emulator-5580 shell am wait-for-broadcast-idle >/dev/null || true
+          cat > "$work/capture.py" <<'PY_CAPTURE'
+          """Capture unmodified pixels of the packaged Swipe release on an owned Android emulator."""
+          import hashlib
+          import json
+          import math
+          import os
+          from pathlib import Path
+          import re
+          import struct
+          import subprocess
+          import sys
+          import time
+          import xml.etree.ElementTree as ET
+          import zlib
+          
+          APK_SHA = "dcbebfade6879d8a5e4a42db6da188e4740e9d6cb9cdebf23c454101cbaf50c2"
+          APP = "org.example.swipe"
+          ACTIVITY = f"{APP}/.MainActivity"
+          SCENES = [
+              ("01-alpine", (34, 36, 83), (237, 150, 140), (250, 216, 158), (56, 65, 102), (25, 34, 60)),
+              ("02-harbour", (26, 57, 87), (127, 208, 207), (229, 249, 207), (37, 107, 119), (20, 62, 76)),
+              ("03-desert", (76, 35, 83), (238, 140, 97), (255, 219, 145), (153, 78, 88), (92, 42, 59)),
+              ("04-hills", (35, 72, 90), (162, 203, 147), (251, 235, 170), (76, 127, 110), (24, 64, 71)),
+              ("05-solstice", (36, 25, 69), (168, 100, 158), (255, 209, 200), (100, 64, 126), (48, 35, 85)),
+          ]
+          BOUNDS = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
+          SERIAL = "emulator-5580"
+          DEVICE_NAME = "swipe_docs_capture"
+          OUT = Path(os.environ.get("OUTPUT_DIR", "screenshots"))
+          WORK = Path(os.environ.get("CAPTURE_WORK_DIR", "capture-local"))
+          PNG = b"\x89PNG\r\n\x1a\n"
+          REMOTE_XML = "/data/local/tmp/swipe-docs-window.xml"
+          
+          def mix(a, b, fraction):
+              return tuple(int(x + (y - x) * fraction) for x, y in zip(a, b))
+          
+          def encode_png(file, width, height, image_rows):
+              def chunk(kind, data):
+                  return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+              header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+              file.write_bytes(PNG + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(b"".join(image_rows), 6)) + chunk(b"IEND", b""))
+          
+          def scenic_fixture(path, palette):
+              """Procedural landscapes only (not app screen drawings, and no photographs of people)."""
+              label, sky, sunset, sun, hill, shore = palette
+              seed = int(label[:2])
+              w, h = 816, 1152
+              cx = w * (0.63 if seed % 2 else 0.34)
+              cy = h * (0.32 + (seed % 3) * .026)
+              sun_r = w * (.10 if seed == 1 else .082)
+              water = int(h * .675)
+              far, middle, near = [], [], []
+              for x in range(w):
+                  u = x / w
+                  triangle = 1 - abs(2 * ((u * 2.1 + .24 * seed) % 1) - 1)
+                  triangle2 = 1 - abs(2 * ((u * 4.1 + .29 * seed) % 1) - 1)
+                  far.append(int(h * (.625 - .14 * triangle + .015 * math.sin(u * 29 + seed))))
+                  middle.append(int(h * (.665 - .06 * triangle2 - .027 * math.sin(u * 11 + seed))))
+                  near.append(int(h * (.893 - .14 * math.sin((u + .05 * seed) * 4.1)**2
+                                        - .035 * abs(math.sin(u * 15 + seed)))))
+              rows=[]
+              for y in range(h):
+                  rel = y / h
+                  base = mix(sky, sunset, min(1.0, rel / .68) ** .85)
+                  far_tint = mix(sunset, hill, max(.45, min(1, (rel - .39)*2.7)))
+                  medium_tint = mix(hill, shore, .25)
+                  water_tint = mix(hill, shore, .20 + .65 * max(0, (rel-.65)/.35))
+                  foreground = mix(shore, (14, 21, 37), max(0, (rel-.76)/.24) * .68)
+                  ridge_glow = max(0, 36 - abs(y-water)) * .3
+                  band = math.sin(y*.57)*.54 + math.sin(y* .22)* .28
+                  row = bytearray([0])
+                  for x in range(w):
+                      grit = ((x*17+y*31+x*y*7+seed*71)%13)//4-1
+                      if y >= near[x]:
+                          color = tuple(int(c) for c in foreground)
+                      elif y >= water:
+                          u = abs(x-cx) / (85 + (y-water) * .58)
+                          reflection = max(0, 1-u) * max(0, .72+(band*.32)) * (1-(y-water)/(h-water)) ** 1.5
+                          shine = max(0, band-.47) * 6 + ridge_glow
+                          color = tuple(int(c+(s-c)*reflection*.60+shine) for c,s in zip(water_tint,sun))
+                      elif y >= middle[x]:
+                          color = medium_tint
+                      elif y >= far[x]:
+                          snow = y-far[x] < 12 and .44 < x/w < .84 and seed in (1,4)
+                          color = mix(far_tint,sun,.31) if snow else far_tint
+                      else:
+                          radius2 = (x-cx)**2 + (y-cy)**2
+                          if radius2 <= sun_r * sun_r:
+                              color = sun
+                          else:
+                              halo = max(0, 1 - radius2 / (sun_r*sun_r*8)) * .23
+                              color = tuple(int(c + (s-c)*halo) for c,s in zip(base,sun))
+                      row.extend(max(0,min(255,c+grit)) for c in color)
+                  rows.append(row)
+              encode_png(path,w,h,rows)
+          
+          def fixtures(directory):
+              directory.mkdir(parents=True, exist_ok=True)
+              files = []
+              for scene in SCENES:
+                  dest = directory / f"swipe_demo_{scene[0]}.png"
+                  scenic_fixture(dest, scene)
+                  files.append(dest)
+              return files
+          
+          def adb(*arguments, timeout=20, data=None):
+              p=subprocess.run(["adb", "-s", SERIAL, *arguments], capture_output=True, input=data, timeout=timeout)
+              if p.returncode:
+                  raise RuntimeError(f"ADB {arguments[:2]} failed: {p.stderr.decode('utf-8', 'replace')[:400]}")
+              return p.stdout
+          
+          def shell(*params, timeout=20):
+              return adb("shell", *params, timeout=timeout).decode("utf-8","replace").strip()
+          
+          def wait_for(condition, label, seconds=30):
+              until=time.monotonic()+seconds
+              while time.monotonic()<until:
+                  try:
+                      value=condition()
+                      if value:
+                          return value
+                  except (RuntimeError,subprocess.TimeoutExpired,ET.ParseError):
+                      pass
+                  time.sleep(.65)
+              raise RuntimeError(f"Timed out: {label}")
+          
+          def exact_emulator():
+              assert LEGIT_APK.is_file() and hashlib.sha256(LEGIT_APK.read_bytes()).hexdigest()==APK_SHA, "Wrong release APK"
+              assert shell("getprop","ro.kernel.qemu")=="1", "A physical/non-emulated device is not allowed"
+              assert adb("emu","avd","name").decode().splitlines()[0].strip()==DEVICE_NAME, "Not the owned documentation AVD"
+          
+          URI = "content://media/external_primary/images/media"
+          
+          def media_row(filename):
+              # Generated filename contains only fixed ASCII slug characters with no SQL punctuation.
+              result=shell(f"content query --uri '{URI}' --projection _id:_display_name --where \"_display_name='{filename}'\"")
+              return filename in result and "_id=" in result
+          
+          def seed(files):
+              for order, path in reversed(list(enumerate(files))):
+                  name=path.name
+                  date=(1766325600-order*86400)*1000
+                  found=False
+                  try:
+                      entry=shell(f"content insert --uri '{URI}' --bind _display_name:s:{name} --bind mime_type:s:image/png"
+                                  f" --bind relative_path:s:Pictures/SwipeDemo/ --bind datetaken:l:{date} --bind is_pending:i:1")
+                      inserted=re.search(r"content://media/[A-Za-z0-9_/]+/(\d+)",entry)
+                      if not inserted:
+                          raise RuntimeError("No MediaStore URI from insert")
+                      row=inserted.group(0)
+                      adb("shell","-T", f"content write --uri '{row}'", data=path.read_bytes(),timeout=30)
+                      result=shell(f"content update --uri '{row}' --bind is_pending:i:0")
+                      if "Error" in result or "Exception" in result:
+                          raise RuntimeError("Could not finalize MediaStore row")
+                      found=bool(wait_for(lambda: media_row(name),name,seconds=5))
+                  except (RuntimeError,subprocess.TimeoutExpired):
+                      # Fallback for system images with a restricted shell content writer.
+                      directory="/sdcard/Pictures/SwipeDemo"
+                      shell("mkdir","-p",directory)
+                      target=f"{directory}/{name}"
+                      adb("push",str(path),target,timeout=25)
+                      shell("am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d",f"file://{target}")
+                      found=bool(wait_for(lambda: media_row(name),name,seconds=12))
+                  if not found:
+                      raise RuntimeError(f"Synthetic fixture unavailable to the system: {name}")
+                  print(f"Indexed test-only asset {name}",flush=True)
+          
+          def nodes():
+              dump=shell("uiautomator","dump","--compressed",REMOTE_XML,timeout=11)
+              if "dumped" not in dump.lower():
+                  raise RuntimeError("Android UI hierarchy was not available yet")
+              xml=adb("exec-out","cat",REMOTE_XML,timeout=8)
+              tree=ET.fromstring(xml)
+              return [node.attrib for node in tree.iter("node")]
+          
+          def labels(elements, *, exact_package=True):
+              seen=set()
+              for element in elements:
+                  if not exact_package or element.get("package")==APP:
+                      seen.update(x for x in [element.get("text","").strip(),element.get("content-desc","").strip()] if x)
+              return seen
+          
+          def present(elements, *parts):
+              return all(any(part in label for label in labels(elements)) for part in parts)
+          
+          def screen(*expected, without=(), seconds=40):
+              def wait():
+                  elements=nodes()
+                  own=labels(elements)
+                  if not own or any(any(part in label for label in own) for part in without):
+                      return None
+                  if any(n.get("package") in {"com.android.permissioncontroller","com.google.android.permissioncontroller",
+                                               "com.android.settings"} for n in elements):
+                      return None
+                  return elements if present(elements,*expected) else None
+              return wait_for(wait, ", ".join(expected), seconds=seconds)
+          
+          def tap_matching(elements, choose):
+              for node in elements:
+                  if node.get("package")!=APP or not choose(node.get("text",""),node.get("content-desc","")):
+                      continue
+                  box=BOUNDS.fullmatch(node.get("bounds",""))
+                  if box:
+                      l,t,r,b=map(int,box.groups())
+                      if r-l>20 and b-t>20:
+                          shell("input","tap",str((l+r)//2),str((t+b)//2))
+                          return
+              raise RuntimeError("Expected Swipe control not present or inaccessible")
+          
+          def exact(text):
+              return lambda label,description: label.strip()==text or description.strip()==text
+          
+          def portrait_screenshot(filename, expected, without=()):
+              first=screen(*expected,without=without)
+              time.sleep(.75)
+              second=screen(*expected,without=without)
+              assert labels(first) & labels(second), "UI unstable during capture"
+              data=adb("exec-out","screencap","-p",timeout=24)
+              assert len(data)>80_000 and data.startswith(PNG) and data[12:16]==b"IHDR", "Not a real portrait PNG"
+              width,height=struct.unpack(">II",data[16:24])
+              assert width>=720 and height>=1360 and height>width, f"Unexpected raw screen dimensions: {width}x{height}"
+              (OUT/filename).write_bytes(data)
+              print(f"Captured actual {width}×{height} Android compositor PNG: {filename}",flush=True)
+              return {"file": filename,"width":width,"height":height,"sha256":hashlib.sha256(data).hexdigest()}
+          
+          def main():
+              exact_emulator()
+              OUT.mkdir(parents=True,exist_ok=True)
+              WORK.mkdir(parents=True,exist_ok=True)
+              for arguments in [
+                  ("input","keyevent","KEYCODE_WAKEUP"),
+                  ("wm","dismiss-keyguard"),
+                  ("settings","put","system","accelerometer_rotation","0"),
+                  ("settings","put","system","user_rotation","0"),
+                  ("settings","put","system","font_scale","1.0"),
+                  ("settings","put","global","window_animation_scale","0"),
+                  ("settings","put","global","transition_animation_scale","0"),
+                  ("settings","put","global","animator_duration_scale","0"),
+                  ("cmd","uimode","night","no"),
+              ]:
+                  shell(*arguments)
+              seed(fixtures(WORK/"synthetic-media"))
+              assert "Success" in adb("install",str(LEGIT_APK),timeout=80).decode(), "Release APK installation failed"
+              shell("pm","grant",APP,"android.permission.READ_MEDIA_IMAGES")
+              shell("pm","grant",APP,"android.permission.READ_MEDIA_VIDEO")
+              result=shell("am","start","-W","-n",ACTIVITY,timeout=25)
+              assert "Status: ok" in result, "Release APK did not launch"
+              records=[portrait_screenshot("android-01-guide.png",("Два свайпа","Оставить"))]
+              def understood():
+                  elements=nodes()
+                  return elements if any(x=="Понятно" or "Закончить подсказку" in x for x in labels(elements)) else None
+              for attempt in range(4):
+                  shown=understood()
+                  if shown:
+                      tap_matching(shown, lambda text, desc: text=="Понятно" or "Закончить подсказку" in desc)
+                      break
+                  shell("input","swipe","600","1900","600","850","400")
+                  time.sleep(.5)
+              else:
+                  raise RuntimeError("Unable to dismiss first-run guide")
+              photo_gallery=("Открыть фотографию","На удаление","Оставить")
+              forbidden=("Загрузка","Не удалось открыть файл","Нет файлов","Нужен доступ")
+              records.append(portrait_screenshot("android-02-gallery.png",photo_gallery,forbidden))
+              # Add only three fixtures to the local review queue. Never confirm or attempt actual deletion.
+              for count in range(1,4):
+                  shown=screen(*photo_gallery,without=forbidden)
+                  tap_matching(shown,exact("На удаление"))
+                  screen(f"Очередь · {count}","Открыть фотографию")
+              tap_matching(screen("Очередь · 3"),lambda text,desc: text=="Очередь · 3" or desc=="Очередь, файлов: 3")
+              queue=("В корзину Android","Убрать","Открыть: Фото")
+              records.append(portrait_screenshot("android-03-queue.png",queue))
+              shown=screen(*queue)
+              tap_matching(shown,lambda text,desc: desc.startswith("Открыть: Фото"))
+              records.append(portrait_screenshot("android-04-preview.png",("Закрыть предпросмотр",),
+                  ("Открываем фотографию","Не удалось открыть фотографию")))
+              assert len({r["sha256"] for r in records})==4, "Unexpected identical screenshots"
+              api=shell("getprop","ro.build.version.sdk")
+              build=shell("getprop","ro.build.fingerprint")
+              commit=os.environ.get("GITHUB_SHA","standalone")
+              (OUT/"capture-provenance.json").write_text(json.dumps({
+                  "app_version":"0.1.5","apk_sha256":APK_SHA,"android_api":api,"system_image_fingerprint":build,
+                  "workflow_commit":commit,"source":"adb exec-out screencap -p (unmodified)",
+                  "media":"procedurally generated landscapes only; no personal data or physical phone",
+                  "screenshots":records,
+              },indent=2)+"\n")
+          
+          if __name__=="__main__":
+              if sys.argv[1:2]==["--fixtures-only"]:
+                  result=fixtures(Path(sys.argv[2]))
+                  print(f"Generated {len(result)} procedural local fixtures")
+              else:
+                  LEGIT_APK=Path(sys.argv[1]).resolve()
+                  main()
+          PY_CAPTURE
+          python3 "$work/capture.py" "$work/Swipe.apk"
+          {
+            echo "### Реальные скриншоты Swipe v0.1.5"
+            echo "Четыре необработанных PNG из Android Emulator. Только синтетическая медиатека."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Сохранить только реальные скриншоты и происхождение
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Swipe-Android-real-screenshots
+          path: ${{ runner.temp }}/swipe-screens/screenshots/
+          if-no-files-found: error
+          retention-days: 5
+          compression-level: 0
