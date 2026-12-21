@@ -1,0 +1,16 @@
+Montserrat ExtraBold (weight 800, static upright TrueType)
+
+Source: the Montserrat.Git Project Authors, from Google Fonts ofl/montserrat/
+https://github.com/google/fonts/tree/26975696d3c3e450ebae6be2da3f2b86ad65500e/ofl/montserrat
+Upstream file: Montserrat[wght].ttf
+Upstream SHA-256: 0f7b311b2f3279e4eef9b2f968bcdbab6e28f4daeb1f049f4f278a902bcd82f7
+
+This modified font is a single static instance of the upstream upright variable font.
+Conversion with fontTools 4.61.1 (name table updated to upstream STAT style name):
+  fonttools varLib.instancer 'Montserrat[wght].ttf' wght=800 --static --update-name-table --no-recalc-timestamp -o montserrat_extra_bold.ttf
+Static TTF SHA-256: 71ae96f35f663a250ab9e2bc88a24cbdd6699e4bcac2b4e7892b571a253f3a3a
+
+Distributed under the SIL Open Font License 1.1. See montserrat_ofl.txt
+for the original copyright notice and complete license. This upstream license
+does not declare any Reserved Font Names. The original copyright and license
+are also retained in the font's internal name records.

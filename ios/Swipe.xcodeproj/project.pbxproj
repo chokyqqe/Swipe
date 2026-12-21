@@ -1,0 +1,293 @@
+// !$*UTF8*$!
+{
+  archiveVersion = 1;
+  classes = {
+
+  };
+  objectVersion = 56;
+  objects = {
+    AAAAAAAAAAAAAAAAAAAAAAA1 = {
+      isa = PBXProject;
+      attributes = {
+        BuildIndependentTargetsInParallel = YES;
+        LastSwiftUpdateCheck = 1660;
+        LastUpgradeCheck = 1660;
+        TargetAttributes = {
+          AAAAAAAAAAAAAAAAAAAAAAA7 = {
+            CreatedOnToolsVersion = 26.6;
+          };
+        };
+      };
+      buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAAAD;
+      compatibilityVersion = "Xcode 14.0";
+      developmentRegion = ru;
+      hasScannedForEncodings = 0;
+      knownRegions = (ru, en, Base,);
+      mainGroup = AAAAAAAAAAAAAAAAAAAAAAA2;
+      productRefGroup = AAAAAAAAAAAAAAAAAAAAAAA4;
+      projectDirPath = "";
+      projectRoot = "";
+      targets = (AAAAAAAAAAAAAAAAAAAAAAA7,);
+    };
+    AAAAAAAAAAAAAAAAAAAAAAA2 = {
+      isa = PBXGroup;
+      children = (AAAAAAAAAAAAAAAAAAAAAAA3, AAAAAAAAAAAAAAAAAAAAAAA4,);
+      sourceTree = "<group>";
+    };
+    AAAAAAAAAAAAAAAAAAAAAAA3 = {
+      isa = PBXGroup;
+      children = (AAAAAAAAAAAAAAAAAAAAAAA5, AAAAAAAAAAAAAAAAAAAAAAA6, 146E765B3FFC000000000001, 146E765B3FFC000000000002, 146E765B3FFC000000000003, 146E765B3FFC000000000004, 146E765B3FFC000000000005, 146E765B3FFC000000000006, 146E765B3FFC000000000007, 146E765B3FFC000000000008, 146E765B3FFC000000000009, 146E765B3FFC00000000000A, 146E765B3FFC00000000000B,);
+      path = Swipe;
+      sourceTree = "<group>";
+    };
+    AAAAAAAAAAAAAAAAAAAAAAA4 = {
+      isa = PBXGroup;
+      children = (AAAAAAAAAAAAAAAAAAAAAAA8,);
+      name = Products;
+      sourceTree = "<group>";
+    };
+    AAAAAAAAAAAAAAAAAAAAAAA5 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = SwipeApp.swift;
+      sourceTree = "<group>";
+    };
+    AAAAAAAAAAAAAAAAAAAAAAA6 = {
+      isa = PBXFileReference;
+      lastKnownFileType = folder.assetcatalog;
+      path = Assets.xcassets;
+      sourceTree = "<group>";
+    };
+    AAAAAAAAAAAAAAAAAAAAAAA8 = {
+      isa = PBXFileReference;
+      explicitFileType = wrapper.application;
+      includeInIndex = 0;
+      path = Swipe.app;
+      sourceTree = BUILT_PRODUCTS_DIR;
+    };
+    AAAAAAAAAAAAAAAAAAAAAAA7 = {
+      isa = PBXNativeTarget;
+      buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAAAE;
+      buildPhases = (AAAAAAAAAAAAAAAAAAAAAAA9, AAAAAAAAAAAAAAAAAAAAAAAA, AAAAAAAAAAAAAAAAAAAAAAAB,);
+      buildRules = ();
+      dependencies = ();
+      name = Swipe;
+      productName = Swipe;
+      productReference = AAAAAAAAAAAAAAAAAAAAAAA8;
+      productType = "com.apple.product-type.application";
+    };
+    AAAAAAAAAAAAAAAAAAAAAAA9 = {
+      isa = PBXSourcesBuildPhase;
+      buildActionMask = 2147483647;
+      files = (AAAAAAAAAAAAAAAAAAAAAAAF, 146E765B3FFC100000000001, 146E765B3FFC100000000002, 146E765B3FFC100000000003, 146E765B3FFC100000000004, 146E765B3FFC100000000005, 146E765B3FFC100000000006,);
+      runOnlyForDeploymentPostprocessing = 0;
+    };
+    AAAAAAAAAAAAAAAAAAAAAAAA = {
+      isa = PBXFrameworksBuildPhase;
+      buildActionMask = 2147483647;
+      files = ();
+      runOnlyForDeploymentPostprocessing = 0;
+    };
+    AAAAAAAAAAAAAAAAAAAAAAAB = {
+      isa = PBXResourcesBuildPhase;
+      buildActionMask = 2147483647;
+      files = (AAAAAAAAAAAAAAAAAAAAAA10, 146E765B3FFC100000000008, 146E765B3FFC100000000009, 146E765B3FFC10000000000A, 146E765B3FFC10000000000B,);
+      runOnlyForDeploymentPostprocessing = 0;
+    };
+    AAAAAAAAAAAAAAAAAAAAAAAF = {
+      isa = PBXBuildFile;
+      fileRef = AAAAAAAAAAAAAAAAAAAAAAA5;
+    };
+    AAAAAAAAAAAAAAAAAAAAAA10 = {
+      isa = PBXBuildFile;
+      fileRef = AAAAAAAAAAAAAAAAAAAAAAA6;
+    };
+    AAAAAAAAAAAAAAAAAAAAAAAD = {
+      isa = XCConfigurationList;
+      buildConfigurations = (AAAAAAAAAAAAAAAAAAAAAA11, AAAAAAAAAAAAAAAAAAAAAA12,);
+      defaultConfigurationIsVisible = 0;
+      defaultConfigurationName = Release;
+    };
+    AAAAAAAAAAAAAAAAAAAAAAAE = {
+      isa = XCConfigurationList;
+      buildConfigurations = (AAAAAAAAAAAAAAAAAAAAAA13, AAAAAAAAAAAAAAAAAAAAAA14,);
+      defaultConfigurationIsVisible = 0;
+      defaultConfigurationName = Release;
+    };
+    AAAAAAAAAAAAAAAAAAAAAA11 = {
+      isa = XCBuildConfiguration;
+      buildSettings = {
+        ALWAYS_SEARCH_USER_PATHS = NO;
+        CLANG_ENABLE_MODULES = YES;
+        CLANG_ENABLE_OBJC_ARC = YES;
+        IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+        SDKROOT = iphoneos;
+        SWIFT_VERSION = 5.0;
+        SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+      };
+      name = Debug;
+    };
+    AAAAAAAAAAAAAAAAAAAAAA12 = {
+      isa = XCBuildConfiguration;
+      buildSettings = {
+        ALWAYS_SEARCH_USER_PATHS = NO;
+        CLANG_ENABLE_MODULES = YES;
+        CLANG_ENABLE_OBJC_ARC = YES;
+        IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+        SDKROOT = iphoneos;
+        SWIFT_VERSION = 5.0;
+        SWIFT_COMPILATION_MODE = wholemodule;
+        VALIDATE_PRODUCT = YES;
+      };
+      name = Release;
+    };
+    AAAAAAAAAAAAAAAAAAAAAA13 = {
+      isa = XCBuildConfiguration;
+      buildSettings = {
+        ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+        CODE_SIGN_STYLE = Automatic;
+        CURRENT_PROJECT_VERSION = 2;
+        GENERATE_INFOPLIST_FILE = NO;
+        INFOPLIST_FILE = Swipe/Info.plist;
+        LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
+        MARKETING_VERSION = 0.1.0;
+        PRODUCT_BUNDLE_IDENTIFIER = app.personal.swipe;
+        PRODUCT_NAME = "$(TARGET_NAME)";
+        SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+        SUPPORTS_MACCATALYST = NO;
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+        SWIFT_STRICT_CONCURRENCY = minimal;
+        TARGETED_DEVICE_FAMILY = 1;
+      };
+      name = Debug;
+    };
+    AAAAAAAAAAAAAAAAAAAAAA14 = {
+      isa = XCBuildConfiguration;
+      buildSettings = {
+        ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+        CODE_SIGN_STYLE = Automatic;
+        CURRENT_PROJECT_VERSION = 2;
+        GENERATE_INFOPLIST_FILE = NO;
+        INFOPLIST_FILE = Swipe/Info.plist;
+        LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
+        MARKETING_VERSION = 0.1.0;
+        PRODUCT_BUNDLE_IDENTIFIER = app.personal.swipe;
+        PRODUCT_NAME = "$(TARGET_NAME)";
+        SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+        SUPPORTS_MACCATALYST = NO;
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+        SWIFT_STRICT_CONCURRENCY = minimal;
+        TARGETED_DEVICE_FAMILY = 1;
+      };
+      name = Release;
+    };
+    146E765B3FFC000000000001 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "SwipeGalleryView.swift";
+      sourceTree = "<group>";
+    };
+    146E765B3FFC100000000001 = {
+      isa = PBXBuildFile;
+      fileRef = 146E765B3FFC000000000001;
+    };
+    146E765B3FFC000000000002 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "SwipeLibraryModel.swift";
+      sourceTree = "<group>";
+    };
+    146E765B3FFC100000000002 = {
+      isa = PBXBuildFile;
+      fileRef = 146E765B3FFC000000000002;
+    };
+    146E765B3FFC000000000003 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "SwipeMediaPreview.swift";
+      sourceTree = "<group>";
+    };
+    146E765B3FFC100000000003 = {
+      isa = PBXBuildFile;
+      fileRef = 146E765B3FFC000000000003;
+    };
+    146E765B3FFC000000000004 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "SwipePanels.swift";
+      sourceTree = "<group>";
+    };
+    146E765B3FFC100000000004 = {
+      isa = PBXBuildFile;
+      fileRef = 146E765B3FFC000000000004;
+    };
+    146E765B3FFC000000000005 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "SwipePhotoService.swift";
+      sourceTree = "<group>";
+    };
+    146E765B3FFC100000000005 = {
+      isa = PBXBuildFile;
+      fileRef = 146E765B3FFC000000000005;
+    };
+    146E765B3FFC000000000006 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "SwipeReviewState.swift";
+      sourceTree = "<group>";
+    };
+    146E765B3FFC100000000006 = {
+      isa = PBXBuildFile;
+      fileRef = 146E765B3FFC000000000006;
+    };
+    146E765B3FFC000000000007 = {
+      isa = PBXFileReference;
+      lastKnownFileType = text.plist.xml;
+      path = "Info.plist";
+      sourceTree = "<group>";
+    };
+    146E765B3FFC000000000008 = {
+      isa = PBXFileReference;
+      lastKnownFileType = text.xml;
+      path = "PrivacyInfo.xcprivacy";
+      sourceTree = "<group>";
+    };
+    146E765B3FFC100000000008 = {
+      isa = PBXBuildFile;
+      fileRef = 146E765B3FFC000000000008;
+    };
+    146E765B3FFC000000000009 = {
+      isa = PBXFileReference;
+      lastKnownFileType = file;
+      path = "Fonts/Montserrat-ExtraBold.ttf";
+      sourceTree = "<group>";
+    };
+    146E765B3FFC100000000009 = {
+      isa = PBXBuildFile;
+      fileRef = 146E765B3FFC000000000009;
+    };
+    146E765B3FFC00000000000A = {
+      isa = PBXFileReference;
+      lastKnownFileType = text;
+      path = "Licenses/Montserrat-OFL.txt";
+      sourceTree = "<group>";
+    };
+    146E765B3FFC10000000000A = {
+      isa = PBXBuildFile;
+      fileRef = 146E765B3FFC00000000000A;
+    };
+    146E765B3FFC00000000000B = {
+      isa = PBXFileReference;
+      lastKnownFileType = text;
+      path = "Licenses/Montserrat-source.txt";
+      sourceTree = "<group>";
+    };
+    146E765B3FFC10000000000B = {
+      isa = PBXBuildFile;
+      fileRef = 146E765B3FFC00000000000B;
+    };
+  };
+  rootObject = AAAAAAAAAAAAAAAAAAAAAAA1;
+}

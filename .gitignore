@@ -1,0 +1,38 @@
+# Local configuration, signing material and credentials
+local.properties
+.env
+.env.*
+*.jks
+*.keystore
+key.properties
+*.p12
+*.pfx
+*.cer
+*.mobileprovision
+*.provisionprofile
+*.p8
+*.key
+*.pem
+**/xcuserdata/
+*.xcuserstate
+.DS_Store
+.idea/
+*.iml
+
+# Generated artifacts. Publish installers through Releases, not git.
+.gradle/
+.kotlin/
+**/build/
+DerivedData/
+*.xcarchive
+*.apk
+*.aab
+*.ipa
+*.app/
+*.dSYM/
+*.idsig
+.release/
+
+# Local Python runs
+__pycache__/
+*.pyc
