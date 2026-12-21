@@ -12,7 +12,22 @@
 > **iOS-версия не протестирована на iPhone.** iOS 15.0 — цель сборки, а не подтверждённая совместимость. Для запуска на устройстве требуется подпись Apple.
 
 <!-- SWIPE_GALLERY_START -->
-Снимки интерфейса Android пока не добавлены.
+
+## Как выглядит Swipe на Android
+
+<table>
+<tr>
+<td align="center"><img src="docs/screenshots/gallery.png" width="245" alt="Галерея Swipe: фото и кнопки решений"><br><strong>Галерея</strong></td>
+<td align="center"><img src="docs/screenshots/queue.png" width="245" alt="Очередь Swipe перед подтверждением Android"><br><strong>Очередь на удаление</strong></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/screenshots/preview.png" width="245" alt="Полноразмерный предпросмотр фотографии в Swipe"><br><strong>Предпросмотр</strong></td>
+<td align="center"><img src="docs/screenshots/guide.png" width="245" alt="Первый запуск Swipe: подсказка о двух свайпах"><br><strong>Подсказка при первом запуске</strong></td>
+</tr>
+</table>
+
+Снято в Android-эмуляторе на APK Swipe 0.1.5. На экранах только созданные для теста пейзажи. [Запуск](https://github.com/chokyqqe/Swipe/actions/runs/50883142627) · [Данные проверки](docs/screenshots/provenance.json).
+
 <!-- SWIPE_GALLERY_END -->
 
 ## Как это работает

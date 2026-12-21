@@ -1,0 +1,38 @@
+{
+  "app_version": "0.1.5",
+  "apk_sha256": "dcbebfade6879d8a5e4a42db6da188e4740e9d6cb9cdebf23c454101cbaf50c2",
+  "android_api": 35,
+  "android_arch": "x86_64",
+  "system_image_fingerprint": "Android/sdk_phone64_x86_64/emu64x:15/AE3A.240806.019/12368160:userdebug/test-keys",
+  "workflow_commit": "aaa01cd91c1bc5acd1c4278ced1e7c1363ebb9d8",
+  "capture_run": "https://github.com/chokyqqe/Swipe/actions/runs/50883142627",
+  "artifact_sha256": "ad66faabce149d65340b8b4814cbe264c109bd9527bafca9bfbf64d65101726d",
+  "capture_method": "adb exec-out screencap -p (unmodified)",
+  "media": "procedurally generated landscapes only; no personal data or physical phone",
+  "screenshots": [
+    {
+      "file": "guide.png",
+      "width": 1080,
+      "height": 2340,
+      "sha256": "fbb507d693aa4892697aa784643d318feb268329bd51199608bd9c253855b972"
+    },
+    {
+      "file": "gallery.png",
+      "width": 1080,
+      "height": 2340,
+      "sha256": "dcff3a04b336d2c9d963b021adbaf877c3e9b2776700ca0f1a24d534034a357b"
+    },
+    {
+      "file": "queue.png",
+      "width": 1080,
+      "height": 2340,
+      "sha256": "407ca5b098683f36ce8e849692517669b106f94a1bef5f978afdfa7394cf7323"
+    },
+    {
+      "file": "preview.png",
+      "width": 1080,
+      "height": 2340,
+      "sha256": "c7346d505e080901e333c2dda76a6c4fb55bda0550e5463fc879dec33cd2bc6d"
+    }
+  ]
+}
